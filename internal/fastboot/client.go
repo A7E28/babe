@@ -25,19 +25,6 @@ type Device struct {
 	Mode   string `json:"mode"`
 }
 
-type DeviceInfo struct {
-	Serial            string `json:"serial"`
-	Product           string `json:"product,omitempty"`
-	BootloaderVersion string `json:"bootloader_version,omitempty"`
-	BasebandVersion   string `json:"baseband_version,omitempty"`
-	SerialNumber      string `json:"serial_number,omitempty"`
-	Secure            string `json:"secure,omitempty"`
-	Unlocked          string `json:"unlocked,omitempty"`
-	CurrentSlot       string `json:"current_slot,omitempty"`
-	SlotCount         string `json:"slot_count,omitempty"`
-	MaxDownloadSize   string `json:"max_download_size,omitempty"`
-}
-
 type Client struct {
 	mu             sync.RWMutex
 	fastbootBinary string
@@ -148,36 +135,11 @@ func ParseDevicesOutput(output string) []Device {
 
 func (c *Client) GetDeviceInfo(ctx context.Context, serial string) (*DeviceInfo, error) {
 	out, err := c.ExecuteOnDevice(ctx, serial, "getvar", "all")
-	if err != nil && out == "" {
+	info := ParseGetvarAll(out, serial)
+	if err != nil && !info.HasAnyData() {
 		return nil, fmt.Errorf("query fastboot variables: %w", err)
 	}
-	return ParseGetvarAll(out, serial), nil
-}
-
-func ParseGetvarAll(output, serial string) *DeviceInfo {
-	vars := make(map[string]string)
-	for _, line := range strings.Split(output, "\n") {
-		line = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(line), "(bootloader)"))
-		if idx := strings.LastIndex(line, ":"); idx != -1 {
-			k := strings.ToLower(strings.TrimSpace(line[:idx]))
-			v := strings.TrimSpace(line[idx+1:])
-			if k != "" && v != "" {
-				vars[k] = v
-			}
-		}
-	}
-	return &DeviceInfo{
-		Serial:            serial,
-		Product:           vars["product"],
-		BootloaderVersion: vars["version-bootloader"],
-		BasebandVersion:   vars["version-baseband"],
-		SerialNumber:      vars["serialno"],
-		Secure:            vars["secure"],
-		Unlocked:          vars["unlocked"],
-		CurrentSlot:       vars["current-slot"],
-		SlotCount:         vars["slot-count"],
-		MaxDownloadSize:   vars["max-download-size"],
-	}
+	return info, nil
 }
 
 func (c *Client) SetActiveSlot(ctx context.Context, serial, slot string) error {

@@ -13,6 +13,8 @@ import (
 
 func newFastbootCmd(fbClient *fastboot.Client) *cobra.Command {
 	var serial string
+	var forceFlash bool
+	var dryRunFlash bool
 
 	cmd := &cobra.Command{
 		Use:     "fastboot",
@@ -101,38 +103,28 @@ func newFastbootCmd(fbClient *fastboot.Client) *cobra.Command {
 
 	flashCmd := &cobra.Command{
 		Use:   "flash <partition> <image-file>",
-		Short: "Flash partition image with SHA-256 verification",
+		Short: "Flash partition image with pre-flight safety checks & SHA-256 verification",
 		Args:  cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			target, err := resolveFastbootDevice(cmd, fbClient, serial)
 			if err != nil {
 				return err
 			}
-			partition, imgPath := args[0], args[1]
-			jsonMode := isJSON(cmd)
-			if !jsonMode {
-				cmd.Printf("Verifying SHA256 and flashing %s -> %s on %s...\n", imgPath, partition, target)
-			}
-			digest, err := fbClient.FlashPartition(context.Background(), target, partition, imgPath)
-			if !jsonMode && digest != "" {
-				ui.Info("Image SHA256: %s", digest)
-			}
-			if err != nil {
-				return err
-			}
-			if jsonMode {
-				return writeJSON(cmd.OutOrStdout(), flashReport{
-					Serial:    target,
-					Partition: partition,
-					Image:     imgPath,
-					SHA256:    digest,
-					Flashed:   true,
-				})
-			}
-			ui.Success("Partition %q flashed successfully.", partition)
-			return nil
+			return runCLIFastbootFlash(
+				context.Background(),
+				cmd.OutOrStdout(),
+				fbClient,
+				target,
+				args[0],
+				args[1],
+				forceFlash,
+				dryRunFlash,
+				isJSON(cmd),
+			)
 		},
 	}
+	flashCmd.Flags().BoolVar(&forceFlash, "force", false, "Override pre-flash safety blockers")
+	flashCmd.Flags().BoolVar(&dryRunFlash, "dry-run", false, "Run pre-flash safety checks without writing to the device")
 
 	cmd.AddCommand(devsCmd, infoCmd, slotCmd, flashCmd)
 	return cmd

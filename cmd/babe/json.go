@@ -57,11 +57,14 @@ type slotReport struct {
 }
 
 type flashReport struct {
-	Serial    string `json:"serial"`
-	Partition string `json:"partition"`
-	Image     string `json:"image"`
-	SHA256    string `json:"sha256,omitempty"`
-	Flashed   bool   `json:"flashed"`
+	Serial    string                    `json:"serial"`
+	Partition string                    `json:"partition"`
+	Image     string                    `json:"image"`
+	SHA256    string                    `json:"sha256,omitempty"`
+	Flashed   bool                      `json:"flashed"`
+	DryRun    bool                      `json:"dry_run,omitempty"`
+	Forced    bool                      `json:"forced,omitempty"`
+	Preflight *fastboot.PreflightReport `json:"preflight,omitempty"`
 }
 
 type apkInstallReport struct {

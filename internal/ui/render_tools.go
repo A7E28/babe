@@ -111,20 +111,27 @@ func RenderFastbootDevices(devices []fastboot.Device) {
 
 func RenderFastbootInfo(info *fastboot.DeviceInfo) {
 	fmt.Println()
-	fmt.Printf("  %s %s\n", Gray("Serial:         "), BoldCyan(info.Serial))
-	fmt.Printf("  %s %s\n", Gray("Product:        "), White(info.Product))
-	fmt.Printf("  %s %s\n", Gray("Bootloader Ver: "), White(info.BootloaderVersion))
-	fmt.Printf("  %s %s\n", Gray("Baseband Ver:   "), White(info.BasebandVersion))
-	unlocked := Green("No (Locked)")
-	if strings.EqualFold(info.Unlocked, "yes") {
+	fmt.Printf("  %s %s\n", Gray("Serial:         "), BoldCyan(sanitizeTerminalText(info.Serial)))
+	fmt.Printf("  %s %s\n", Gray("Product:        "), White(sanitizeTerminalText(info.Product)))
+	if mode := info.FastbootMode(); mode != "unknown" {
+		fmt.Printf("  %s %s\n", Gray("Mode:           "), Cyan(mode))
+	}
+	fmt.Printf("  %s %s\n", Gray("Bootloader Ver: "), White(sanitizeTerminalText(info.BootloaderVersion)))
+	fmt.Printf("  %s %s\n", Gray("Baseband Ver:   "), White(sanitizeTerminalText(info.BasebandVersion)))
+
+	unlocked := Gray("Unknown")
+	switch info.LockState() {
+	case "unlocked":
 		unlocked = Yellow("Yes (Unlocked)")
+	case "locked":
+		unlocked = Green("No (Locked)")
 	}
 	fmt.Printf("  %s %s\n", Gray("Unlocked:       "), unlocked)
-	fmt.Printf("  %s %s\n", Gray("Secure Boot:    "), White(info.Secure))
+	fmt.Printf("  %s %s\n", Gray("Secure Boot:    "), White(sanitizeTerminalText(info.Secure)))
 	if info.CurrentSlot != "" {
-		fmt.Printf("  %s %s\n", Gray("Active Slot:    "), BoldCyan(strings.ToUpper(info.CurrentSlot)))
+		fmt.Printf("  %s %s\n", Gray("Active Slot:    "), BoldCyan(strings.ToUpper(sanitizeTerminalText(info.CurrentSlot))))
 	}
 	if info.MaxDownloadSize != "" {
-		fmt.Printf("  %s %s\n", Gray("Max Download:   "), Gray(info.MaxDownloadSize))
+		fmt.Printf("  %s %s\n", Gray("Max Download:   "), Gray(sanitizeTerminalText(info.MaxDownloadSize)))
 	}
 }

@@ -43,7 +43,7 @@ func fastbootMenu(fbClient *fastboot.Client, pm platform.PlatformManager, reader
 	ui.RenderMenuItem(1, "List Connected Fastboot Devices")
 	ui.RenderMenuItem(2, "Inspect Bootloader Lock & Slot Variables")
 	ui.RenderMenuItem(3, "Switch Active A/B Boot Slot")
-	ui.RenderMenuItem(4, "Flash Partition Image (Hash-Verified)")
+	ui.RenderMenuItem(4, "Flash Partition Image (Preflight + Hash-Verified)")
 	ui.RenderMenuItem(5, "Reboot from Fastboot to System")
 	ui.RenderMenuItem(6, "Cancel")
 	ui.Prompt(fmt.Sprintf("\n%s ", ui.White("Enter choice [1-6]:")))
@@ -93,34 +93,7 @@ func fastbootMenu(fbClient *fastboot.Client, pm platform.PlatformManager, reader
 		}
 		ui.Success("Active slot set to %s on %s.", strings.ToUpper(slot), serial)
 	case "4":
-		serial, err := selectFastbootDevice(fbClient, reader)
-		if err != nil {
-			ui.Warn("%v", err)
-			return
-		}
-		ui.Prompt(fmt.Sprintf("%s ", ui.White("Target partition name (e.g. boot, init_boot, recovery):")))
-		partition, ok := readLine(reader)
-		if !ok {
-			return
-		}
-		if partition == "" {
-			ui.Warn("Partition name is required.")
-			return
-		}
-		imgPath := promptFileWithFallback(pm, reader, "Select Partition Image (.img)")
-		if imgPath == "" {
-			return
-		}
-		fmt.Printf("Verifying SHA256 and flashing %s -> %s...\n", imgPath, partition)
-		digest, err := fbClient.FlashPartition(context.Background(), serial, partition, imgPath)
-		if digest != "" {
-			ui.Info("Image SHA256: %s", digest)
-		}
-		if err != nil {
-			ui.Error("%v", err)
-			return
-		}
-		ui.Success("Partition %q flashed successfully.", partition)
+		runInteractiveFastbootFlash(fbClient, pm, reader)
 	case "5":
 		serial, err := selectFastbootDevice(fbClient, reader)
 		if err != nil {

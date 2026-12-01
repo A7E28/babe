@@ -1,10 +1,9 @@
 # babe
-
-A fast, standalone, cross-platform (Windows & Linux) Android Systems, Firmware, and Diagnostics Toolkit with zero runtime prerequisites.
+Read and find out
 
 ## Installation
 
-### Quick Install (Automatic PATH Setup)
+### Quick Install
 **Windows (PowerShell):**
 ```powershell
 irm https://raw.githubusercontent.com/A7E28/babe/main/install.ps1 | iex
