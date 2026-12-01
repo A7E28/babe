@@ -20,9 +20,16 @@ func Divider() {
 	fmt.Println(Gray("──────────────────────────────────────────────────"))
 }
 
-func Success(format string, args ...any) {
+func SuccessTo(w io.Writer, format string, args ...any) {
+	if w == nil {
+		w = os.Stdout
+	}
 	tag := wrap(ansiBoldGreen, "[OK]")
-	fmt.Printf("%s "+format+"\n", append([]any{tag}, args...)...)
+	fmt.Fprintf(w, "%s "+format+"\n", append([]any{tag}, args...)...)
+}
+
+func Success(format string, args ...any) {
+	SuccessTo(os.Stdout, format, args...)
 }
 
 func ErrorTo(w io.Writer, format string, args ...any) {
@@ -37,9 +44,16 @@ func Error(format string, args ...any) {
 	ErrorTo(os.Stdout, format, args...)
 }
 
-func Info(format string, args ...any) {
+func InfoTo(w io.Writer, format string, args ...any) {
+	if w == nil {
+		w = os.Stdout
+	}
 	tag := wrap(ansiBoldCyan, "[INFO]")
-	fmt.Printf("%s "+format+"\n", append([]any{tag}, args...)...)
+	fmt.Fprintf(w, "%s "+format+"\n", append([]any{tag}, args...)...)
+}
+
+func Info(format string, args ...any) {
+	InfoTo(os.Stdout, format, args...)
 }
 
 func Warn(format string, args ...any) {
