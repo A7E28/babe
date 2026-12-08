@@ -27,7 +27,7 @@ func newUpdateCmd(client *device.Client, pm platform.PlatformManager) *cobra.Com
 				return fmt.Errorf("cannot combine --tools or --self with positional target %q", args[0])
 			}
 			if !toolsFlag && !selfFlag && len(args) == 0 {
-				if isJSON(cmd) {
+				if isJSON(cmd) || check || force {
 					return fmt.Errorf("update target required (valid: tools, self)")
 				}
 				return cmd.Help()
@@ -61,6 +61,7 @@ func newUpdateCmd(client *device.Client, pm platform.PlatformManager) *cobra.Com
 
 	updateCmd.PersistentFlags().BoolVarP(&force, "force", "f", false, "Force download/reinstall even if already up to date")
 	updateCmd.PersistentFlags().BoolVarP(&check, "check", "c", false, "Check for updates without downloading")
+	updateCmd.MarkFlagsMutuallyExclusive("force", "check")
 	updateCmd.Flags().BoolVar(&toolsFlag, "tools", false, "Target platform-tools")
 	updateCmd.Flags().BoolVar(&selfFlag, "self", false, "Target babe self executable")
 	updateCmd.MarkFlagsMutuallyExclusive("tools", "self")
@@ -71,6 +72,9 @@ func newUpdateCmd(client *device.Client, pm platform.PlatformManager) *cobra.Com
 		Short:   "Install or update Google Android platform-tools (adb/fastboot)",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if force && check {
+				return fmt.Errorf("cannot combine --force and --check")
+			}
 			if isJSON(cmd) {
 				return handleUpdateToolsJSON(cmd, client, force, check)
 			}
@@ -84,6 +88,9 @@ func newUpdateCmd(client *device.Client, pm platform.PlatformManager) *cobra.Com
 		Short:   "Check and update babe executable to latest GitHub release",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if force && check {
+				return fmt.Errorf("cannot combine --force and --check")
+			}
 			if isJSON(cmd) {
 				return handleSelfUpdateJSON(cmd, force, check)
 			}

@@ -74,7 +74,6 @@ func newRootCmd(adbClient *device.Client, fbClient *fastboot.Client, pm platform
 		},
 	})
 
-	rootCmd.AddCommand(newDevicesAliasCmd(adbClient))
 	rootCmd.AddCommand(newInfoAliasCmd(adbClient))
 	rootCmd.AddCommand(newRebootAliasCmd(adbClient))
 	rootCmd.AddCommand(newPackagesAliasCmd(adbClient))

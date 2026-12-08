@@ -12,8 +12,6 @@ import (
 )
 
 func newDeviceCmd(client *device.Client) *cobra.Command {
-	var serial string
-
 	cmd := &cobra.Command{
 		Use:     "device",
 		Aliases: []string{"devices"},
@@ -26,8 +24,6 @@ func newDeviceCmd(client *device.Client) *cobra.Command {
 		},
 	}
 
-	cmd.PersistentFlags().StringVarP(&serial, "serial", "s", "", "Target specific device serial (default: auto-detected)")
-
 	listCmd := &cobra.Command{
 		Use:     "list",
 		Aliases: []string{"ls"},
@@ -38,15 +34,18 @@ func newDeviceCmd(client *device.Client) *cobra.Command {
 		},
 	}
 
+	var infoSerial string
 	infoCmd := &cobra.Command{
 		Use:   "info",
 		Short: "Display device hardware, OS, battery & root status",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return handleDeviceInfoCLI(cmd, client, serial)
+			return handleDeviceInfoCLI(cmd, client, infoSerial)
 		},
 	}
+	infoCmd.Flags().StringVarP(&infoSerial, "serial", "s", "", "Target specific device serial (default: auto-detected)")
 
+	var rebootSerial string
 	rebootCmd := &cobra.Command{
 		Use:   "reboot [system|bootloader|recovery|edl]",
 		Short: "Reboot device into specified target mode",
@@ -56,24 +55,13 @@ func newDeviceCmd(client *device.Client) *cobra.Command {
 			if len(args) > 0 {
 				target = strings.ToLower(args[0])
 			}
-			return handleRebootCLI(cmd, client, target, serial)
+			return handleRebootCLI(cmd, client, target, rebootSerial)
 		},
 	}
+	rebootCmd.Flags().StringVarP(&rebootSerial, "serial", "s", "", "Target specific device serial (default: auto-detected)")
 
 	cmd.AddCommand(listCmd, infoCmd, rebootCmd)
 	return cmd
-}
-
-func newDevicesAliasCmd(client *device.Client) *cobra.Command {
-	return &cobra.Command{
-		Use:    "devices",
-		Hidden: true,
-		Short:  "List attached ADB devices",
-		Args:   cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			return handleDeviceListCLI(cmd, client)
-		},
-	}
 }
 
 func newInfoAliasCmd(client *device.Client) *cobra.Command {

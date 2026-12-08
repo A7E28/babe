@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -29,6 +30,7 @@ func newSetupCmd(pm platform.PlatformManager) *cobra.Command {
 
 	cmd.Flags().BoolVarP(&force, "force", "f", false, "Force overwrite canonical binary")
 	cmd.Flags().BoolVarP(&status, "status", "s", false, "Check setup status without modifying system")
+	cmd.MarkFlagsMutuallyExclusive("force", "status")
 
 	return cmd
 }
@@ -43,6 +45,9 @@ func newInstallShortcutCmd(client *device.Client, pm platform.PlatformManager) *
 		Args:  cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) == 0 || strings.EqualFold(args[0], "self") || strings.EqualFold(args[0], "babe") {
+				if cmd.Flags().Changed("serial") {
+					return fmt.Errorf("--serial cannot be used when installing babe itself")
+				}
 				if isJSON(cmd) {
 					return handleSetupJSON(cmd, pm, false, false)
 				}

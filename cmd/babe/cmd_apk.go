@@ -14,8 +14,6 @@ import (
 )
 
 func newAPKCmd(client *device.Client) *cobra.Command {
-	var serial string
-
 	cmd := &cobra.Command{
 		Use:     "apk",
 		Short:   "Inspect, install, list, and extract Android packages",
@@ -29,8 +27,6 @@ func newAPKCmd(client *device.Client) *cobra.Command {
 			return cmd.Help()
 		},
 	}
-
-	cmd.PersistentFlags().StringVarP(&serial, "serial", "s", "", "Target specific device serial (default: auto-detected)")
 
 	var showAll bool
 	inspectCmd := &cobra.Command{
@@ -52,15 +48,18 @@ func newAPKCmd(client *device.Client) *cobra.Command {
 	}
 	inspectCmd.Flags().BoolVarP(&showAll, "all", "a", false, "Display all declared permissions")
 
+	var installSerial string
 	installCmd := &cobra.Command{
 		Use:   "install <file.apk|.apks|.xapk|.apkm>",
 		Short: "Install standard APK or split APK bundle onto a connected device",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return handleInstallCLI(cmd, client, args[0], serial)
+			return handleInstallCLI(cmd, client, args[0], installSerial)
 		},
 	}
+	installCmd.Flags().StringVarP(&installSerial, "serial", "s", "", "Target specific device serial (default: auto-detected)")
 
+	var listSerial string
 	var thirdParty bool
 	var filter string
 	listCmd := &cobra.Command{
@@ -69,25 +68,31 @@ func newAPKCmd(client *device.Client) *cobra.Command {
 		Short:   "List installed packages on connected device",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return handlePackagesCLI(cmd, client, serial, thirdParty, filter)
+			return handlePackagesCLI(cmd, client, listSerial, thirdParty, filter)
 		},
 	}
+	listCmd.Flags().StringVarP(&listSerial, "serial", "s", "", "Target specific device serial (default: auto-detected)")
 	listCmd.Flags().BoolVarP(&thirdParty, "third-party", "3", false, "List third-party (user-installed) packages only")
 	listCmd.Flags().StringVarP(&filter, "filter", "f", "", "Filter package names matching substring")
 
+	var pullSerial string
 	var outDir string
 	pullCmd := &cobra.Command{
 		Use:   "pull <package-name> [destination]",
 		Short: "Extract and pull installed APK files from device to host",
 		Args:  cobra.RangeArgs(1, 2),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if len(args) > 1 && cmd.Flags().Changed("output") {
+				return fmt.Errorf("cannot specify both positional destination %q and --output", args[1])
+			}
 			destination := outDir
-			if len(args) > 1 && !cmd.Flags().Changed("output") {
+			if len(args) > 1 {
 				destination = args[1]
 			}
-			return handlePullAPKCLI(cmd, client, args[0], destination, serial)
+			return handlePullAPKCLI(cmd, client, args[0], destination, pullSerial)
 		},
 	}
+	pullCmd.Flags().StringVarP(&pullSerial, "serial", "s", "", "Target specific device serial (default: auto-detected)")
 	pullCmd.Flags().StringVarP(&outDir, "output", "o", ".", "Destination directory")
 
 	cmd.AddCommand(inspectCmd, installCmd, listCmd, pullCmd)
@@ -125,8 +130,11 @@ func newPullAPKAliasCmd(client *device.Client) *cobra.Command {
 		Short:  "Extract installed package APK from device",
 		Args:   cobra.RangeArgs(1, 2),
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if len(args) > 1 && cmd.Flags().Changed("output") {
+				return fmt.Errorf("cannot specify both positional destination %q and --output", args[1])
+			}
 			destination := outDir
-			if len(args) > 1 && !cmd.Flags().Changed("output") {
+			if len(args) > 1 {
 				destination = args[1]
 			}
 			return handlePullAPKCLI(cmd, client, args[0], destination, serial)

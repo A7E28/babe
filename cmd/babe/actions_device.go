@@ -88,6 +88,11 @@ func downloadOrUpdatePlatformTools(w io.Writer, client *device.Client, pm platfo
 	if w == nil {
 		w = os.Stdout
 	}
+	wasInPath := false
+	if installDir, dirErr := pm.GetDefaultInstallDir(); dirErr == nil {
+		wasInPath, _ = pm.IsInPath(installDir)
+	}
+
 	ui.Section("Download or Update Platform-Tools")
 	fmt.Fprintln(w, "Checking for latest platform-tools release...")
 
@@ -139,9 +144,31 @@ func downloadOrUpdatePlatformTools(w io.Writer, client *device.Client, pm platfo
 		return nil
 	}
 
-	ui.Success("Platform-tools configured at:\n     %s", report.Path)
-	ui.Success("System PATH environment updated.")
+	renderToolsUpdateResult(w, report, wasInPath)
 	return nil
+}
+
+func renderToolsUpdateResult(w io.Writer, report *updateReport, wasInPath bool) {
+	if w == nil {
+		w = os.Stdout
+	}
+	if report.Installed != nil && *report.Installed && report.CurrentVersion != "" && report.LatestVersion != "" {
+		if report.CurrentVersion != report.LatestVersion {
+			ui.SuccessTo(w, "Platform-tools updated: v%s -> v%s", report.CurrentVersion, report.LatestVersion)
+		} else {
+			ui.SuccessTo(w, "Platform-tools reinstalled: v%s", report.LatestVersion)
+		}
+	} else if report.LatestVersion != "" {
+		ui.SuccessTo(w, "Platform-tools v%s installed.", report.LatestVersion)
+	} else {
+		ui.SuccessTo(w, "Platform-tools installed.")
+	}
+	fmt.Fprintf(w, "     Path: %s\n", report.Path)
+	if !wasInPath {
+		ui.SuccessTo(w, "System PATH environment updated.")
+	} else {
+		ui.InfoTo(w, "System PATH already configured.")
+	}
 }
 
 func selectDevice(client *device.Client, reader *bufio.Reader) (string, error) {

@@ -41,6 +41,7 @@ func newToolsCmd(client *device.Client, pm platform.PlatformManager) *cobra.Comm
 		},
 	}
 
+	var updateForce, updateCheck bool
 	updateCmd := &cobra.Command{
 		Use:     "update",
 		Aliases: []string{"install", "download"},
@@ -48,23 +49,30 @@ func newToolsCmd(client *device.Client, pm platform.PlatformManager) *cobra.Comm
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if isJSON(cmd) {
-				return handleUpdateToolsJSON(cmd, client, false, false)
+				return handleUpdateToolsJSON(cmd, client, updateForce, updateCheck)
 			}
-			return downloadOrUpdatePlatformTools(cmd.OutOrStdout(), client, pm, false, false)
+			return downloadOrUpdatePlatformTools(cmd.OutOrStdout(), client, pm, updateForce, updateCheck)
 		},
 	}
+	updateCmd.Flags().BoolVarP(&updateForce, "force", "f", false, "Force download/reinstall even if already up to date")
+	updateCmd.Flags().BoolVarP(&updateCheck, "check", "c", false, "Check for updates without downloading")
+	updateCmd.MarkFlagsMutuallyExclusive("force", "check")
 
+	var setupForce, setupStatus bool
 	setupCmd := &cobra.Command{
 		Use:   "setup",
 		Short: "Configure babe binary and platform-tools in user PATH",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if isJSON(cmd) {
-				return handleSetupJSON(cmd, pm, false, false)
+				return handleSetupJSON(cmd, pm, setupForce, setupStatus)
 			}
-			return runBabeSetup(cmd.OutOrStdout(), pm, false, false)
+			return runBabeSetup(cmd.OutOrStdout(), pm, setupForce, setupStatus)
 		},
 	}
+	setupCmd.Flags().BoolVarP(&setupForce, "force", "f", false, "Force overwrite canonical binary")
+	setupCmd.Flags().BoolVarP(&setupStatus, "status", "s", false, "Check setup status without modifying system")
+	setupCmd.MarkFlagsMutuallyExclusive("force", "status")
 
 	toolsCmd.AddCommand(statusCmd, updateCmd, setupCmd)
 	return toolsCmd

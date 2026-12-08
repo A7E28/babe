@@ -12,7 +12,6 @@ import (
 )
 
 func newFastbootCmd(fbClient *fastboot.Client) *cobra.Command {
-	var serial string
 	var forceFlash bool
 	var dryRunFlash bool
 
@@ -30,8 +29,6 @@ func newFastbootCmd(fbClient *fastboot.Client) *cobra.Command {
 			return cmd.Help()
 		},
 	}
-
-	cmd.PersistentFlags().StringVarP(&serial, "serial", "s", "", "Target specific fastboot device serial")
 
 	devsCmd := &cobra.Command{
 		Use:     "devices",
@@ -58,13 +55,14 @@ func newFastbootCmd(fbClient *fastboot.Client) *cobra.Command {
 		},
 	}
 
+	var infoSerial string
 	infoCmd := &cobra.Command{
 		Use:     "info",
 		Aliases: []string{"getvar"},
 		Short:   "Inspect bootloader lock state, current slot & variables",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			target, err := resolveFastbootDevice(cmd, fbClient, serial)
+			target, err := resolveFastbootDevice(cmd, fbClient, infoSerial)
 			if err != nil {
 				return err
 			}
@@ -79,13 +77,15 @@ func newFastbootCmd(fbClient *fastboot.Client) *cobra.Command {
 			return nil
 		},
 	}
+	infoCmd.Flags().StringVarP(&infoSerial, "serial", "s", "", "Target specific fastboot device serial")
 
+	var slotSerial string
 	slotCmd := &cobra.Command{
 		Use:   "slot <a|b>",
 		Short: "Switch active A/B boot slot",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			target, err := resolveFastbootDevice(cmd, fbClient, serial)
+			target, err := resolveFastbootDevice(cmd, fbClient, slotSerial)
 			if err != nil {
 				return err
 			}
@@ -100,13 +100,15 @@ func newFastbootCmd(fbClient *fastboot.Client) *cobra.Command {
 			return nil
 		},
 	}
+	slotCmd.Flags().StringVarP(&slotSerial, "serial", "s", "", "Target specific fastboot device serial")
 
+	var flashSerial string
 	flashCmd := &cobra.Command{
 		Use:   "flash <partition> <image-file>",
 		Short: "Flash partition image with pre-flight safety checks & SHA-256 verification",
 		Args:  cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			target, err := resolveFastbootDevice(cmd, fbClient, serial)
+			target, err := resolveFastbootDevice(cmd, fbClient, flashSerial)
 			if err != nil {
 				return err
 			}
@@ -123,6 +125,7 @@ func newFastbootCmd(fbClient *fastboot.Client) *cobra.Command {
 			)
 		},
 	}
+	flashCmd.Flags().StringVarP(&flashSerial, "serial", "s", "", "Target specific fastboot device serial")
 	flashCmd.Flags().BoolVar(&forceFlash, "force", false, "Override pre-flash safety blockers")
 	flashCmd.Flags().BoolVar(&dryRunFlash, "dry-run", false, "Run pre-flash safety checks without writing to the device")
 
